@@ -14,8 +14,11 @@ os.environ["REQUESTS_CA_BUNDLE"] = certifi.where()
 API_KEY = os.getenv("AVIATIONSTACK_API_KEY")
 
 # Default origin when user says only destination, e.g. "Japan trip"
-# Change this if your default location is not Bangladesh/Dhaka.
-DEFAULT_ORIGIN_IATA = os.getenv("DEFAULT_ORIGIN_IATA", "DAC")
+# Accepts either an IATA code (e.g. "DEL") or city/country name (e.g. "Delhi", "India").
+# Normalized to a 3-letter IATA code below after AIRPORTS/CITY maps are loaded.
+RAW_DEFAULT_ORIGIN = os.getenv("DEFAULT_ORIGIN_IATA", "DEL")
+DEFAULT_ORIGIN_IATA = "DEL"
+DEFAULT_ORIGIN_COUNTRY = "India"
 
 
 BASE_URL = "https://api.aviationstack.com/v1/flights"
@@ -1075,15 +1078,15 @@ def country_name_to_code(text: str):
     except LookupError:
         pass
 
-    # Detect country name inside longer text
-    for country in pycountry.countries:
+    # Detect country name inside longer text using word boundaries
+    for country in sorted(pycountry.countries, key=lambda c: len(c.name), reverse=True):
         country_name = country.name.lower()
-        if country_name in text:
+        if re.search(rf"\b{re.escape(country_name)}\b", text):
             return country.alpha_2
 
-    for alias, code in COUNTRY_ALIASES.items():
-        if alias in text:
-            return code
+    for alias in sorted(COUNTRY_ALIASES, key=len, reverse=True):
+        if re.search(rf"\b{re.escape(alias)}\b", text):
+            return COUNTRY_ALIASES[alias]
 
     return None
 
@@ -1317,21 +1320,30 @@ def parse_route(query: str):
 
         return dep_iata, arr_iata
 
+    # Normalize DEFAULT_ORIGIN_IATA so values like "Delhi" or "India" become "DEL"
+    default_origin = get_default_origin_iata()
+
     # Pattern: flights from X
-    match = re.search(r"\bfrom\s+(.+?)(?:[.!?]|$)", q_lower)
+    match = re.search(
+        r"\bfrom\s+(.+?)(?:\s+(?:on|for|under|including|with|in|at|budget|starting|next|this)\b|[.!?]|$)",
+        q_lower,
+    )
 
     if match:
         origin_text = match.group(1)
         dep_iata = resolve_location_to_iata(origin_text)
-        return dep_iata, None
+        if dep_iata:
+            return dep_iata, None
 
-    # Pattern: flights to X
-    match = re.search(r"\bto\s+(.+?)(?:[.!?]|$)", q_lower)
-
-    if match:
+    # Pattern: trip/flights to X (no origin specified -> default to India / DEL)
+    for match in re.finditer(
+        r"\bto\s+(.+?)(?:\s+(?:on|for|under|including|with|in|at|from|budget|starting|next|this)\b|[,.!?]|$)",
+        q_lower,
+    ):
         dest_text = match.group(1)
         arr_iata = resolve_location_to_iata(dest_text)
-        return None, arr_iata
+        if arr_iata:
+            return default_origin, arr_iata
 
     # Fallback: find country/city mentions
     mentions = find_location_mentions(q)
@@ -1343,9 +1355,19 @@ def parse_route(query: str):
 
     if len(mentions) == 1:
         arr_iata = resolve_location_to_iata(mentions[0])
-        return DEFAULT_ORIGIN_IATA, arr_iata
+        return default_origin, arr_iata
 
     return None, None
+
+
+def get_default_origin_iata() -> str:
+    resolved = resolve_location_to_iata(RAW_DEFAULT_ORIGIN)
+    if resolved:
+        return resolved
+    return "DEL"
+
+
+DEFAULT_ORIGIN_IATA = get_default_origin_iata()
 
 
 def format_flight(flight: dict):
@@ -1404,6 +1426,18 @@ def search_flights(query: str, limit: int = 10):
         )
 
     dep_iata, arr_iata = parse_route(query)
+    default_origin = get_default_origin_iata()
+    origin_context = ""
+    explicit_origin = bool(
+        re.search(r"\b(from|india|delhi|new delhi|del|bharat)\b", query.lower())
+    )
+    if dep_iata == default_origin and not explicit_origin:
+        airport_info = AIRPORTS.get(dep_iata, {})
+        city = airport_info.get("city") or "New Delhi"
+        origin_context = (
+            f"Note: No departure city was specified, so the default origin "
+            f"{city}, {DEFAULT_ORIGIN_COUNTRY} ({dep_iata}) was assumed.\n\n"
+        )
 
     params = {
         "access_key": API_KEY,
@@ -1420,13 +1454,14 @@ def search_flights(query: str, limit: int = 10):
         response = requests.get(BASE_URL, params=params, timeout=30)
         data = response.json()
     except requests.exceptions.RequestException as e:
-        return f"Flight API request failed: {e}"
+        return f"{origin_context}Flight API request failed: {e}"
     except ValueError:
-        return "Flight API returned invalid JSON."
+        return f"{origin_context}Flight API returned invalid JSON."
 
     if "error" in data:
         error = data["error"]
         return (
+            f"{origin_context}"
             "Flight API error:\n"
             f"Code: {error.get('code', 'Unknown')}\n"
             f"Message: {error.get('message', 'Unknown error')}"
@@ -1445,9 +1480,11 @@ def search_flights(query: str, limit: int = 10):
             route_text = f" to {arr_iata}"
 
         return (
+            f"{origin_context}"
             f"No live flight data found{route_text}.\n\n"
-            "Note: AviationStack provides live/status flight data, not ticket prices. "
-            "For actual fare prices, use a flight-pricing API such as Amadeus."
+            "Note: AviationStack provides live/status flight data only, not ticket prices "
+            "or future schedules. Do NOT invent flight numbers or exact departure times. "
+            "For actual fares, use a pricing API such as Amadeus or search current fares."
         )
 
     route_info = "Global live flights"
@@ -1461,10 +1498,10 @@ def search_flights(query: str, limit: int = 10):
 
     formatted_flights = [format_flight(flight) for flight in flight_data[:limit]]
 
-    return f"{route_info}\n\n" + "\n\n---\n\n".join(formatted_flights)
+    return f"{origin_context}{route_info}\n\n" + "\n\n---\n\n".join(formatted_flights)
 
 
 if __name__ == "__main__":
-    print(search_flights("Plan a 7 days Japan trip from Bangladesh"))
+    print(search_flights("Plan a 7 days trip to Japan"))
     print("\n" + "=" * 80 + "\n")
     print(search_flights("all country flight info"))
