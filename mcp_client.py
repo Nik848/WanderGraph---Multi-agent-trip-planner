@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 from pathlib import Path
@@ -48,7 +49,8 @@ WEATHER_ENV["OPENWEATHER_API_KEY"] = (
 
 llm = ChatGroq(
     model="openai/gpt-oss-120b",
-    api_key=GROQ_API_KEY
+    api_key=GROQ_API_KEY,
+    temperature=0.2,
 )
 
 
@@ -183,6 +185,43 @@ async def initialize_mcp():
         )
 
 
+def _format_tavily_mcp_result(result) -> str:
+    """Compact raw Tavily MCP output to avoid exceeding LLM token limits."""
+    raw_text = ""
+    if isinstance(result, list):
+        parts = []
+        for item in result:
+            if isinstance(item, dict) and item.get("type") == "text":
+                parts.append(str(item.get("text", "")))
+            else:
+                parts.append(str(item))
+        raw_text = "\n".join(parts)
+    elif isinstance(result, dict):
+        raw_text = json.dumps(result)
+    else:
+        raw_text = str(result)
+
+    try:
+        payload = json.loads(raw_text)
+    except Exception:
+        return raw_text[:3000]
+
+    items = payload.get("results") if isinstance(payload, dict) else None
+    if not isinstance(items, list):
+        return raw_text[:3000]
+
+    lines = []
+    for idx, r in enumerate(items[:5], 1):
+        title = r.get("title", "Unknown")
+        url = r.get("url", "")
+        snippet = str(r.get("content", "")).strip()
+        if len(snippet) > 300:
+            snippet = snippet[:300].rsplit(" ", 1)[0] + "..."
+        lines.append(f"{idx}. **{title}**\n   {url}\n   {snippet}")
+
+    return "\n\n".join(lines) if lines else "No hotel results found."
+
+
 async def tavily_mcp_search(query: str):
     await initialize_mcp()
 
@@ -192,7 +231,7 @@ async def tavily_mcp_search(query: str):
         }
     )
 
-    return result
+    return _format_tavily_mcp_result(result)
 
 
 # ==========================================
@@ -350,15 +389,16 @@ async def forecast_mcp_search(city: str):
 # ==========================================
 
 def extract_destination(query: str):
-    prompt = f"""
-    Extract only the destination city or country.
+    prompt = f"""Extract only the single main destination city name (preferred) or country name from this travel query.
+If a country is given without a specific city, return its main/capital city name so weather lookup succeeds.
+Return ONLY the plain name, with no punctuation or extra text.
 
-    Query:
-    {query}
+Query:
+{query}
+"""
 
-    Return only destination name.
-    """
-
-    response = llm.invoke(prompt)
-
-    return response.content.strip()
+    try:
+        response = llm.invoke(prompt)
+        return (response.content or "").strip()
+    except Exception:
+        return ""

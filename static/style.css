@@ -38,7 +38,7 @@
     --shadow-sm: 0 1px 2px rgba(24, 24, 22, 0.04);
     --shadow-md: 0 6px 24px rgba(24, 24, 22, 0.05), 0 1px 3px rgba(24, 24, 22, 0.04);
 
-    --container-max: 780px;
+    --container-max: 920px;
     --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
@@ -978,24 +978,62 @@ body.has-result .suggestions {
 .table-scroll {
     width: 100%;
     overflow-x: auto;
-    margin: 18px 0;
+    -webkit-overflow-scrolling: touch;
+    margin: 22px 0;
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+}
+
+.table-scroll::-webkit-scrollbar {
+    height: 6px;
+}
+
+.table-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.table-scroll::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: var(--radius-pill);
+}
+
+.table-scroll::-webkit-scrollbar-thumb:hover {
+    background: var(--ink-muted);
 }
 
 .prose table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.9rem;
-    line-height: 1.5;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: normal;
+    word-break: normal;
 }
 
 .prose th,
 .prose td {
-    padding: 10px 14px;
+    padding: 12px 16px;
     text-align: left;
     border-bottom: 1px solid var(--border);
     vertical-align: top;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
+.prose td:first-child {
+    min-width: 120px;
+}
+
+.prose td a {
+    overflow-wrap: anywhere;
+}
+
+.prose thead th {
+    border-bottom-color: var(--border-strong);
 }
 
 .prose tr:last-child td {
@@ -1005,15 +1043,21 @@ body.has-result .suggestions {
 .prose th {
     background: var(--surface-muted);
     font-weight: 600;
-    font-size: 0.8rem;
+    font-size: 0.72rem;
+    line-height: 1.35;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.05em;
     color: var(--ink-secondary);
-    white-space: nowrap;
+    white-space: normal;
+    vertical-align: bottom;
+}
+
+.prose tbody tr {
+    transition: background-color 0.14s var(--ease);
 }
 
 .prose tbody tr:hover td {
-    background: #fcfbf8;
+    background: #f9f8f4;
 }
 
 /* Follow-up strip */
