@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f8f7f3">
     <title>WanderGraph — Travel Planner</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,229 +14,303 @@
 </head>
 <body>
 
-    <header class="site-header" id="siteHeader">
-        <div class="header-inner">
-            <a href="/" class="brand" aria-label="WanderGraph home">
-                <svg class="brand-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9.5"></circle>
-                    <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
-                </svg>
-                <span class="brand-name">WanderGraph</span>
-            </a>
+<header class="site-header" id="siteHeader">
+    <div class="header-inner">
+        <a href="/" class="brand" aria-label="WanderGraph home">
+            <svg class="brand-mark" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9.5"></circle>
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+            </svg>
+            <span class="brand-name">WanderGraph</span>
+        </a>
 
-            <div class="header-actions">
-                <div class="status-indicator" id="statusIndicator" role="status" aria-live="polite" title="Checking service status">
-                    <span class="status-dot" aria-hidden="true"></span>
-                    <span class="status-label" id="statusLabel">Checking</span>
+        <div class="header-actions">
+            <div class="status-indicator" id="statusIndicator" role="status" aria-live="polite" title="Checking service status">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span class="status-label" id="statusLabel">Checking</span>
+            </div>
+
+            <button type="button" class="btn-ghost btn-sm hidden" id="newTripBtn" title="Start a fresh trip">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 5v14"></path>
+                    <path d="M5 12h14"></path>
+                </svg>
+                <span>New trip</span>
+            </button>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+
+    <!-- HERO -->
+    <section class="hero" id="heroSection">
+        <p class="eyebrow">Multi-agent travel planner</p>
+        <h1>Where are you headed next?</h1>
+        <p class="hero-subtitle">
+            Share a destination, dates, and budget. Flights, stays, weather, and a day-by-day route—planned from <strong>Delhi, India</strong> in <strong>INR (₹)</strong> by default.
+        </p>
+    </section>
+
+    <!-- COMPOSER -->
+    <section class="composer-wrap" aria-label="Trip planner input">
+        <div class="composer" id="composer">
+            <label for="userInput" class="sr-only">Describe your trip</label>
+            <textarea
+                id="userInput"
+                rows="3"
+                maxlength="12000"
+                placeholder="e.g. Plan a 7-day trip to Japan under 2 lakhs, balancing Tokyo and Kyoto with mid-range hotels..."
+            ></textarea>
+
+            <div class="composer-footer">
+                <div class="composer-meta">
+                    <span class="default-origin-pill" title="Default departure origin and currency unless specified otherwise">
+                        Delhi, India · INR
+                    </span>
+                    <span class="session-chip hidden" id="sessionChip" title="Follow-ups continue this trip thread">
+                        <span class="session-chip-dot" aria-hidden="true"></span>
+                        Continuing trip
+                    </span>
+                    <span class="shortcut-hint" id="shortcutHint">
+                        <kbd>Ctrl</kbd> + <kbd>Enter</kbd>
+                    </span>
                 </div>
 
-                <button type="button" class="btn-ghost btn-sm hidden" id="newTripBtn" title="Start a fresh conversation">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12 5v14"></path>
-                        <path d="M5 12h14"></path>
-                    </svg>
-                    <span>New trip</span>
-                </button>
+                <div class="composer-controls">
+                    <button type="button" class="btn-ghost btn-sm hidden" id="cancelBtn">
+                        Cancel
+                    </button>
+
+                    <button type="button" class="btn-primary" id="sendBtn">
+                        <span id="btnText">Plan trip</span>
+                        <svg id="btnArrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M5 12h14"></path>
+                            <path d="m12 5 7 7-7 7"></path>
+                        </svg>
+                        <span id="btnLoader" class="spinner hidden" aria-hidden="true"></span>
+                    </button>
+                </div>
             </div>
         </div>
-    </header>
 
-    <main class="container">
+        <div class="suggestions" id="suggestions" aria-label="Example trips">
+            <button type="button" class="suggestion-chip" data-prompt="Plan a complete 7 days trip to Japan including flights, hotels and sightseeing under 2 lakhs.">
+                Japan · 7 days
+            </button>
+            <button type="button" class="suggestion-chip" data-prompt="Plan a 5 days trip to Singapore under 1 lakh with hotels, weather and sightseeing.">
+                Singapore · 5 days
+            </button>
+            <button type="button" class="suggestion-chip" data-prompt="Plan a 5 days Dubai trip from Mumbai with flights, hotels and sightseeing.">
+                Dubai · from Mumbai
+            </button>
+            <button type="button" class="suggestion-chip" data-prompt="Plan a 7 days Thailand trip with budget hotels and sightseeing.">
+                Thailand · Budget week
+            </button>
+        </div>
+    </section>
 
-        <section class="hero" id="heroSection">
-            <h1>Where are you headed next?</h1>
-            <p class="hero-subtitle">
-                Share a destination, dates, and budget. Flights, stays, and a day-by-day route—assembled cleanly in one place.
-            </p>
-        </section>
-
-        <section class="composer-wrap" aria-label="Trip planner input">
-            <div class="composer" id="composer">
-                <label for="userInput" class="sr-only">Describe your trip</label>
-                <textarea
-                    id="userInput"
-                    rows="3"
-                    placeholder="e.g. A 7-day trip to Japan from India under ₹2 lakhs, balancing Tokyo and Kyoto with mid-range hotels..."
-                ></textarea>
-
-                <div class="composer-footer">
-                    <div class="composer-meta">
-                        <span class="session-chip hidden" id="sessionChip" title="Follow-ups continue this trip thread">
-                            <span class="session-chip-dot" aria-hidden="true"></span>
-                            Continuing trip
-                        </span>
-                        <span class="shortcut-hint" id="shortcutHint">
-                            <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to plan
-                        </span>
-                    </div>
-
-                    <div class="composer-controls">
-                        <button type="button" class="btn-ghost btn-sm hidden" id="cancelBtn">
-                            Cancel
-                        </button>
-                        <button type="button" class="btn-primary" id="sendBtn">
-                            <span id="btnText">Plan trip</span>
-                            <svg id="btnArrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M5 12h14"></path>
-                                <path d="m12 5 7 7-7 7"></path>
-                            </svg>
-                            <span id="btnLoader" class="spinner hidden" aria-hidden="true"></span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="suggestions" id="suggestions" aria-label="Example trips">
-                <button type="button" class="suggestion-chip" data-prompt="Plan a complete 7 days trip to Japan including flights, hotels and sightseeing under 2 lakhs INR.">
-                    Japan · 7 days
-                </button>
-                <button type="button" class="suggestion-chip" data-prompt="Plan a 5 days Dubai trip from Mumbai with flights, hotels and sightseeing.">
-                    Dubai · 5 days
-                </button>
-                <button type="button" class="suggestion-chip" data-prompt="Plan a 7 days Thailand trip from India with budget hotels and sightseeing.">
-                    Thailand · Budget week
-                </button>
-                <button type="button" class="suggestion-chip" data-prompt="Give me all country flight info.">
-                    Global flight routes
-                </button>
-            </div>
-        </section>
-
-        <!-- Error feedback -->
-        <section id="errorBox" class="error-banner hidden" role="alert">
-            <div class="error-content">
-                <svg class="error-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <line x1="12" y1="8" x2="12" y2="12"></line>
-                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+    <!-- ERROR / GUARDRAIL -->
+    <section id="errorBox" class="error-banner hidden" role="alert" aria-live="assertive">
+        <div class="error-content">
+            <svg class="error-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <p id="errorMessage"></p>
+        </div>
+        <div class="error-actions">
+            <button type="button" class="btn-link" id="retryBtn">Retry</button>
+            <button type="button" class="btn-icon-dismiss" id="dismissErrorBtn" aria-label="Dismiss error">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
                 </svg>
-                <p id="errorMessage"></p>
-            </div>
-            <div class="error-actions">
-                <button type="button" class="btn-link" id="retryBtn">Retry</button>
-                <button type="button" class="btn-icon-dismiss" id="dismissErrorBtn" aria-label="Dismiss error">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                </button>
-            </div>
-        </section>
+            </button>
+        </div>
+    </section>
 
-        <!-- Loading progress -->
-        <section id="loadingSection" class="loading-panel hidden" aria-live="polite" aria-busy="true">
+    <!-- LOADING / SKELETON SCREEN -->
+    <section id="loadingSection" class="loading-shell hidden" aria-live="polite" aria-busy="true">
+        <div class="loading-panel">
             <div class="loading-header">
-                <span class="loading-title">Assembling your itinerary</span>
+                <span class="loading-title" id="loadingTitle">Coordinating your travel agents</span>
                 <span class="loading-elapsed" id="loadingElapsed">0s</span>
             </div>
+            <p class="loading-description" id="loadingDescription">
+                The supervisor is reviewing your request and selecting the relevant specialists.
+            </p>
             <ol class="progress-steps" id="progressSteps">
                 <li class="progress-step" data-step="0">
                     <span class="step-marker" aria-hidden="true"></span>
-                    <span class="step-text">Searching available flights</span>
+                    <span class="step-text">Reviewing request and selecting agents</span>
                 </li>
                 <li class="progress-step" data-step="1">
                     <span class="step-marker" aria-hidden="true"></span>
-                    <span class="step-text">Finding well-matched stays</span>
+                    <span class="step-text">Gathering flight and accommodation details</span>
                 </li>
                 <li class="progress-step" data-step="2">
                     <span class="step-marker" aria-hidden="true"></span>
-                    <span class="step-text">Drafting day-by-day route</span>
+                    <span class="step-text">Checking weather and budget feasibility</span>
                 </li>
                 <li class="progress-step" data-step="3">
                     <span class="step-marker" aria-hidden="true"></span>
-                    <span class="step-text">Polishing budget &amp; recommendations</span>
+                    <span class="step-text">Preparing the draft itinerary for review</span>
                 </li>
             </ol>
-        </section>
-
-        <!-- History strip (shown when multiple turns exist in the same thread) -->
-        <section id="historySection" class="history-strip hidden" aria-label="Conversation turns">
-            <div class="history-label">Earlier in this trip</div>
-            <div class="history-list" id="historyList"></div>
-        </section>
-
-        <!-- Result document -->
-        <section id="resultSection" class="result-section hidden" aria-label="Generated travel plan">
-            <div class="result-toolbar">
-                <div class="result-meta">
-                    <span class="result-kicker">Travel plan</span>
-                    <button type="button" class="meta-chip" id="threadCopyBtn" title="Copy full thread ID">
-                        <span id="threadInfo"></span>
-                    </button>
-                    <span class="meta-divider hidden" id="callsDivider" aria-hidden="true">·</span>
-                    <span class="meta-text hidden" id="callsInfo"></span>
-                </div>
-
-                <div class="result-actions">
-                    <button type="button" class="btn-outline btn-sm" id="copyBtn">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                        </svg>
-                        <span id="copyBtnText">Copy</span>
-                    </button>
-
-                    <button type="button" class="btn-outline btn-sm" id="downloadBtn">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                            <polyline points="7 10 12 15 17 10"></polyline>
-                            <line x1="12" y1="15" x2="12" y2="3"></line>
-                        </svg>
-                        <span id="downloadBtnText">Export PDF</span>
-                    </button>
-                </div>
-            </div>
-
-            <div class="active-query hidden" id="activeQueryWrap">
-                <span class="active-query-label">Request</span>
-                <p id="activeQueryText"></p>
-            </div>
-
-            <div class="tabs hidden" id="resultTabs" role="tablist" aria-label="Plan sections">
-                <button type="button" class="tab is-active" role="tab" aria-selected="true" data-tab="overview">
-                    Overview
-                </button>
-                <button type="button" class="tab hidden" role="tab" aria-selected="false" data-tab="flights">
-                    Flights
-                </button>
-                <button type="button" class="tab hidden" role="tab" aria-selected="false" data-tab="hotels">
-                    Stays
-                </button>
-            </div>
-
-            <article id="pdfContent" class="document">
-                <header class="pdf-only-header">
-                    <div class="pdf-brand">WanderGraph</div>
-                    <div class="pdf-date" id="pdfDate"></div>
-                </header>
-                <div id="resultBox" class="prose"></div>
-            </article>
-
-            <div class="followup-bar">
-                <span>Want to adjust pacing, budget, or stays?</span>
-                <button type="button" class="btn-link" id="refineBtn">Ask a follow-up</button>
-            </div>
-        </section>
-
-    </main>
-
-    <footer class="site-footer">
-        <div class="footer-inner">
-            <span>WanderGraph</span>
-            <span class="footer-stack">FastAPI · LangGraph · Groq · PostgreSQL · Tavily · AviationStack</span>
         </div>
-    </footer>
 
-    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+        <div class="skeleton-document" aria-hidden="true">
+            <div class="skeleton-group">
+                <div class="skeleton-line sk-eyebrow"></div>
+                <div class="skeleton-line sk-heading"></div>
+                <div class="skeleton-grid-2">
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                    <div class="skeleton-card"></div>
+                </div>
+                <div class="skeleton-grid-3">
+                    <div class="skeleton-chip"></div>
+                    <div class="skeleton-chip"></div>
+                    <div class="skeleton-chip"></div>
+                </div>
+            </div>
 
-    <!-- Markdown Renderer -->
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <!-- HTML Sanitizer -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.7/purify.min.js"></script>
-    <!-- PDF Export -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <!-- App Script -->
-    <script src="/static/script.js"></script>
+            <div class="skeleton-divider"></div>
+
+            <div class="skeleton-group">
+                <div class="skeleton-line sk-eyebrow"></div>
+                <div class="skeleton-line sk-heading-sm"></div>
+                <div class="skeleton-grid-2">
+                    <div class="skeleton-box"></div>
+                    <div class="skeleton-box"></div>
+                </div>
+            </div>
+
+            <div class="skeleton-divider"></div>
+
+            <div class="skeleton-group">
+                <div class="skeleton-line sk-eyebrow"></div>
+                <div class="skeleton-line sk-heading"></div>
+                <div class="skeleton-line sk-full"></div>
+                <div class="skeleton-line sk-90"></div>
+                <div class="skeleton-line sk-75"></div>
+                <div class="skeleton-table"></div>
+                <div class="skeleton-line sk-full"></div>
+                <div class="skeleton-line sk-85"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CONVERSATION HISTORY -->
+    <section id="historySection" class="history-strip hidden" aria-label="Conversation turns">
+        <div class="history-label">Earlier in this trip</div>
+        <div class="history-list" id="historyList"></div>
+    </section>
+
+    <!-- MAIN RESULT -->
+    <section id="resultSection" class="result-section hidden" aria-label="Generated travel plan">
+
+        <div class="result-toolbar">
+            <div class="result-meta">
+                <span class="result-kicker">Travel plan</span>
+                <button type="button" class="meta-chip" id="threadCopyBtn" title="Copy full thread ID">
+                    <span id="threadInfo"></span>
+                </button>
+                <span class="meta-divider hidden" id="callsDivider" aria-hidden="true">·</span>
+                <span class="meta-text hidden" id="callsInfo"></span>
+                <span class="meta-divider hidden" id="revisionDivider" aria-hidden="true">·</span>
+                <span class="meta-text hidden" id="revisionInfo"></span>
+            </div>
+        </div>
+
+        <div class="active-query hidden" id="activeQueryWrap">
+            <span class="active-query-label">Request</span>
+            <p id="activeQueryText"></p>
+        </div>
+
+        <!-- Tabs sit above the document so users can jump straight to any section -->
+        <div class="tabs hidden" id="resultTabs" role="tablist" aria-label="Plan sections">
+            <button type="button" class="tab is-active" role="tab" aria-selected="true" data-tab="overview">
+                Overview
+            </button>
+            <button type="button" class="tab hidden" role="tab" aria-selected="false" data-tab="flights">
+                Flights
+            </button>
+            <button type="button" class="tab hidden" role="tab" aria-selected="false" data-tab="hotels">
+                Stays
+            </button>
+            <button type="button" class="tab hidden" role="tab" aria-selected="false" data-tab="weather">
+                Weather
+            </button>
+            <button type="button" class="tab hidden" role="tab" aria-selected="false" data-tab="budget">
+                Budget
+            </button>
+        </div>
+
+        <article id="pdfContent" class="document">
+            <header class="pdf-only-header">
+                <div class="pdf-brand">WanderGraph</div>
+                <div class="pdf-date" id="pdfDate"></div>
+            </header>
+            <div id="resultBox" class="prose"></div>
+        </article>
+
+        <!-- Bottom export bar — shown ONLY after user approves and plan is finalized -->
+        <section id="exportBar" class="export-bar hidden" aria-label="Export finalized travel plan">
+            <div class="export-bar-info">
+                <strong>Itinerary approved &amp; ready</strong>
+                <span>Exports a complete PDF with Overview, Flights, Stays, Weather, and Budget on separate pages.</span>
+            </div>
+
+            <div class="export-bar-actions">
+                <button type="button" class="btn-outline" id="copyBtn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                    <span id="copyBtnText">Copy</span>
+                </button>
+
+                <button type="button" class="btn-primary" id="downloadBtn">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span id="downloadBtnText">Export complete PDF</span>
+                </button>
+            </div>
+        </section>
+
+        <div class="followup-bar">
+            <span>Want to plan a follow-up trip or start fresh?</span>
+            <button type="button" class="btn-link" id="refineBtn">Ask a follow-up</button>
+        </div>
+
+    </section>
+
+</main>
+
+<footer class="site-footer">
+    <div class="footer-inner">
+        <span>WanderGraph</span>
+        <span class="footer-stack">FastAPI · LangGraph · Groq · PostgreSQL · Tavily · OpenWeather</span>
+    </div>
+</footer>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<!-- Markdown Renderer -->
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<!-- HTML Sanitizer -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.7/purify.min.js"></script>
+<!-- PDF Export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<!-- Application Script -->
+<script src="/static/script.js"></script>
 
 </body>
 </html>
