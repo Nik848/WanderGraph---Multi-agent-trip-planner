@@ -212,7 +212,9 @@ def _empty_constraints() -> dict[str, Any]:
     return {
         "destination": "",
         "origin": "",
+        "travel_dates": "",
         "duration": "",
+        "travelers": "",
         "budget": "",
         "currency": "",
         "travel_style": "",
@@ -225,6 +227,16 @@ def _apply_default_constraints(constraints: dict[str, Any]) -> dict[str, Any]:
     merged = _empty_constraints()
     if isinstance(constraints, dict):
         merged.update(constraints)
+
+    # Support legacy "dates" key if provided in older saved checkpoints
+    if not str(merged.get("travel_dates") or "").strip() and str(merged.get("dates") or "").strip():
+        merged["travel_dates"] = str(merged["dates"]).strip()
+    merged.pop("dates", None)
+
+    if merged.get("travelers") is None:
+        merged["travelers"] = ""
+    else:
+        merged["travelers"] = str(merged["travelers"]).strip()
 
     if not str(merged.get("origin") or "").strip():
         merged["origin"] = DEFAULT_ORIGIN
@@ -332,10 +344,10 @@ Latest user revision feedback: {feedback}
 REVISION ROUTING RULES:
 - Merge the user's latest feedback into trip_constraints (keep prior values unless the feedback changes or adds them).
 - Select ONLY the specialist agents that are NEWLY required or directly affected by the feedback:
-  * If feedback adds/changes a budget, price limit, or cost focus -> include "budget_agent"
-  * If feedback changes origin, destination, flights, airlines, or travel dates -> include "flight_agent"
-  * If feedback changes hotel tier, stay preferences, neighborhood, or destination -> include "hotel_agent"
-  * If feedback asks about weather/season or changes destination/dates -> include "weather_agent"
+  * If feedback adds/changes a budget, price limit, traveler count, or cost focus -> include "budget_agent"
+  * If feedback changes origin, destination, flights, airlines, traveler count, or travel_dates -> include "flight_agent"
+  * If feedback changes hotel tier, stay preferences, neighborhood, traveler count, travel_dates, or destination -> include "hotel_agent"
+  * If feedback asks about weather/season or changes destination/travel_dates -> include "weather_agent"
   * ALWAYS include "itinerary_agent"
 - If a specialist was never run before and is now relevant, you MUST include it so the research results update!
 """
@@ -364,6 +376,8 @@ Extraction rules:
 - If the user does NOT explicitly mention a departure city or country, set "origin" to "{DEFAULT_ORIGIN}".
 - If the user mentions a budget or amount without specifying a currency (e.g. "under 2 lakhs", "1 lakh", "50k", "1,50,000"), assume {DEFAULT_CURRENCY} (Indian Rupees ONLY; 1 lakh = ₹1,00,000; 1 crore = ₹1,00,00,000) and set "currency" to "{DEFAULT_CURRENCY}".
 - Only use a different origin or currency if the user explicitly wrote one.
+- Extract "travel_dates" whenever explicit or relative dates are given (e.g. "2027-01-15 to 2027-01-20", "10 Apr - 15 Apr 2027", "this weekend", "next month"); leave "" if unspecified.
+- Extract "travelers" as a count string when mentioned (e.g. "2", "4", "1" for solo); leave "" if unspecified.
 
 Return strict JSON only using this schema:
 {{
@@ -371,7 +385,9 @@ Return strict JSON only using this schema:
   "trip_constraints": {{
     "destination": "",
     "origin": "{DEFAULT_ORIGIN}",
+    "travel_dates": "",
     "duration": "",
+    "travelers": "",
     "budget": "",
     "currency": "{DEFAULT_CURRENCY}",
     "travel_style": "",
@@ -473,6 +489,8 @@ VERIFIED CONTEXT (never override or guess):
 - Verified Next 7 Days Calendar: {upcoming_calendar}
 - Default Origin (unless the user explicitly wrote another city/country): {default_origin}
 - Default Currency (unless the user explicitly wrote another currency): {default_currency}
+- Travel Dates: {travel_dates}
+- Travelers: {travelers}
 
 User Query:
 {query}
@@ -488,8 +506,8 @@ Generate:
 2. Arrival airport
 3. Airlines commonly serving this route (if the API returned an error or restricted access, state that clearly; do NOT fabricate flight numbers, terminals, gates, or exact schedules)
 4. Typical flight duration
-5. Estimated airfare range in {currency} (clearly labeled as approximate estimate)
-6. Peak season pricing warning aligned with {current_datetime}
+5. Estimated airfare range in {currency} (clearly labeled as approximate estimate; note per-person and total estimate for {travelers} when applicable)
+6. Peak season pricing warning aligned with {current_datetime} and {travel_dates}
 7. Booking advice
 
 Return concise, fact-grounded travel guidance with clean Markdown formatting.
@@ -505,6 +523,8 @@ def flight_agent(state: TravelState):
     constraints = _apply_default_constraints(state.get("trip_constraints", {}))
     origin = constraints.get("origin") or DEFAULT_ORIGIN
     currency = constraints.get("currency") or DEFAULT_CURRENCY
+    travel_dates = constraints.get("travel_dates") or "Not specified"
+    travelers = constraints.get("travelers") or "Not specified (assume 1 traveler)"
 
     try:
         airports = asyncio.run(aviation_mcp_call("list_airports"))
@@ -520,6 +540,8 @@ def flight_agent(state: TravelState):
             upcoming_calendar=upcoming_cal,
             default_origin=DEFAULT_ORIGIN,
             default_currency=DEFAULT_CURRENCY,
+            travel_dates=travel_dates,
+            travelers=travelers,
             query=query,
             airport_data=str(airports)[:2500],
             airline_data=str(airlines)[:2500],
@@ -557,8 +579,18 @@ def hotel_agent(state: TravelState):
     destination = constraints.get("destination") or state["user_query"]
     style = str(constraints.get("travel_style") or "").strip()
     budget = str(constraints.get("budget") or "").strip()
-    extras = " ".join(part for part in (style, f"budget {budget}" if budget else "") if part)
-    query = f"Best {extras} hotels in {destination} {time_ctx['year']}".replace("  ", " ").strip()
+    travel_dates = str(constraints.get("travel_dates") or "").strip()
+    travelers = str(constraints.get("travelers") or "").strip()
+    extras = " ".join(
+        part for part in (
+            style,
+            f"for {travelers} guests" if travelers else "",
+            f"budget {budget}" if budget else "",
+            travel_dates or time_ctx["year"],
+        )
+        if part
+    )
+    query = f"Best hotels in {destination} {extras}".replace("  ", " ").strip()
 
     try:
         hotel_results = asyncio.run(
@@ -613,8 +645,10 @@ def weather_agent(state: TravelState):
             forecast_mcp_search(city)
         )
 
+        travel_dates = str(constraints.get("travel_dates") or "").strip()
+        dates_line = f"\nTravel Dates Requested: {travel_dates}" if travel_dates else ""
         weather_results = f"""
-Destination: {city}
+Destination: {city}{dates_line}
 
 Current Weather:
 {weather_data}
@@ -656,6 +690,8 @@ def budget_agent(state: TravelState):
     constraints = _apply_default_constraints(state.get("trip_constraints", {}))
     origin = constraints.get("origin") or DEFAULT_ORIGIN
     currency = constraints.get("currency") or DEFAULT_CURRENCY
+    travel_dates = constraints.get("travel_dates") or "Not specified"
+    travelers = constraints.get("travelers") or "Not specified (assume 1 traveler)"
 
     prompt = f"""
 Analyze whether this trip is realistic for the user's budget.
@@ -663,6 +699,8 @@ Analyze whether this trip is realistic for the user's budget.
 VERIFIED CONTEXT:
 - Current Date, Day & Time: {current_dt}
 - Origin: {origin} (default is {DEFAULT_ORIGIN} unless specified otherwise)
+- Travel Dates: {travel_dates}
+- Travelers: {travelers}
 - Currency: {currency} (always treat unspecified amounts as {DEFAULT_CURRENCY} — Indian Rupees ONLY; 1 lakh = ₹1,00,000; 1 crore = ₹1,00,00,000)
 
 User Query:
@@ -718,6 +756,8 @@ def itinerary_agent(state: TravelState):
     constraints = _apply_default_constraints(state.get("trip_constraints", {}))
     origin = constraints.get("origin") or DEFAULT_ORIGIN
     currency = constraints.get("currency") or DEFAULT_CURRENCY
+    travel_dates = constraints.get("travel_dates") or "Not specified"
+    travelers = constraints.get("travelers") or "Not specified (assume 1 traveler)"
     revision_count = int(state.get("revision_count") or 0)
     revision_history = list(state.get("revision_history") or [])
     revision_note = ""
@@ -734,6 +774,8 @@ VERIFIED CONTEXT (use these exact facts; never override or guess):
 - Current Date, Day & Time: {current_dt}
 - Verified Next 7 Days Calendar: {upcoming_cal}
 - Departure Origin: {origin}
+- Travel Dates: {travel_dates}
+- Travelers: {travelers}
 - Currency: {currency}
 
 STRICT RULES:
@@ -847,6 +889,8 @@ def final_agent(state: TravelState):
     constraints = _apply_default_constraints(state.get("trip_constraints", {}))
     origin = constraints.get("origin") or DEFAULT_ORIGIN
     currency = constraints.get("currency") or DEFAULT_CURRENCY
+    travel_dates = constraints.get("travel_dates") or "Not specified"
+    travelers = constraints.get("travelers") or "Not specified (assume 1 traveler)"
 
     if state.get("approved", False):
         review_instruction = (
@@ -864,6 +908,8 @@ VERIFIED CONTEXT (never contradict or guess):
 - Current Date, Day & Time: {current_dt}
 - Verified Next 7 Days Calendar: {upcoming_cal}
 - Departure Origin: {origin} (default: {DEFAULT_ORIGIN} unless specified otherwise)
+- Travel Dates: {travel_dates}
+- Travelers: {travelers}
 - Currency: {currency} (default: {DEFAULT_CURRENCY} unless specified otherwise)
 
 ANTI-HALLUCINATION RULES:
@@ -877,6 +923,8 @@ Generate the final travel response for the user.
 
 Current Date, Day & Time: {current_dt}
 Departure Origin: {origin}
+Travel Dates: {travel_dates}
+Travelers: {travelers}
 Currency: {currency}
 
 Human Review:

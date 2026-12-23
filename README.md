@@ -6,13 +6,14 @@
 
 ## Key Features
 
-- **Supervisor Agent & Input Guardrail** — Filters out non-travel or unsafe prompts and extracts structured trip constraints (`destination`, `origin`, `duration`, `budget`, `currency`, `travel_style`, `special_preferences`). Selects only the specialists needed for each request.
+- **Supervisor Agent & Input Guardrail** — Filters out non-travel or unsafe prompts and extracts structured trip constraints (`destination`, `origin`, `travel_dates`, `duration`, `travelers`, `budget`, `currency`, `travel_style`, `special_preferences`). Selects only the specialists needed for each request and propagates extracted dates and traveler counts to all specialist agents.
 - **MCP-Powered Live Tools** — Connects to three independent MCP servers (`tavily`, `aviationstack`, and a custom local `OpenWeather` FastMCP server) via `langchain-mcp-adapters`. Each server is loaded in isolation so one unavailable server does not break the others.
 - **Multi-Round Human-in-the-Loop Revision Loop** — After drafting an itinerary, the LangGraph workflow pauses at `human_approval` using `interrupt()`. Users can request changes repeatedly; each revision routes back to `supervisor`, merges new constraints (e.g., adding a budget later), re-runs only newly needed or affected specialists, preserves untouched research, and generates a new draft until explicitly approved.
 - **Fact-Grounded Defaults & Live Clock** — Defaults to **Delhi, India (`DEL`)** as the departure origin and **INR (`₹`)** as the currency (using Indian numbering: `1 lakh = ₹1,00,000`, `1 crore = ₹1,00,00,000`) unless the user specifies otherwise. Injects the live `Asia/Kolkata` (`IST`) date, day, time, and a verified next-7-days calendar into agent prompts to reduce date and location hallucinations.
 - **PostgreSQL Persistence** — Uses `langgraph-checkpoint-postgres` (`PostgresSaver`) so conversation threads, draft checkpoints, and revision loops survive across requests.
 - **Token-Budget Safeguards** — Compacts raw Tavily and Weather MCP payloads, caps prompt inputs, configures `reasoning_effort="low"` and `max_tokens=4000` on `openai/gpt-oss-120b`, and automatically retries transient Groq `429` TPM rate limits.
 - **Minimalist Web UI & Complete PDF Export** — Features an editorial light theme, real `/health` status indicator, tabbed views (**Overview / Flights / Stays / Weather / Budget**), full shimmering **skeleton loading screen**, approval-gated bottom export bar, and a per-section **A4 PDF export** with clean margins, running page footers, zero blank pages, and page-separated sections for Overview & Itinerary, Flights, Stays, Weather, and Budget.
+- **Multi-Agent Evaluation Framework & Tests** — Includes a 50-scenario evaluation suite (`evaluation/`) measuring routing accuracy, constraint extraction, tool execution success, itinerary completeness, revision success, unnecessary agent invocations, and dependency-based revision efficiency, plus unit tests (`tests/`) verifying `travel_dates` and `travelers` handling.
 
 ---
 
@@ -89,6 +90,17 @@ WanderGraph---Multi-agent-trip-planner/
 ├── static/
 │   ├── style.css                 # Editorial design system, responsive layout, tables & PDF styles
 │   └── script.js                 # State, API integration, approval flow & per-section PDF export
+├── evaluation/                   # 50-scenario multi-agent evaluation framework
+│   ├── dataset.json              # Realistic travel, revision, guardrail & failure scenarios
+│   ├── logger.py                 # Structured trace logger with secret/PII redaction
+│   ├── metrics.py                # 6 evaluation metrics & suite aggregation
+│   ├── revision_optimizer.py     # Dependency DAG (Baseline vs Optimized comparison)
+│   ├── mocks.py                  # Controlled mocks & LangGraph harness (MemorySaver)
+│   ├── run_evaluation.py         # CLI runner (JSON, CSV & Markdown report generator)
+│   ├── README.md                 # Evaluation guide and metric definitions
+│   └── results/                  # Generated reports & metrics artifacts
+├── tests/
+│   └── test_constraints.py       # Unit tests for travel_dates & travelers constraints
 ├── requirements.txt              # Python dependencies
 ├── demo.excalidraw               # Architecture sketch
 └── README.md
@@ -175,6 +187,47 @@ uvicorn app:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 Open **http://127.0.0.1:8000** in your browser.
+
+---
+
+## Evaluation & Testing
+
+WanderGraph includes a self-contained **Multi-Agent Evaluation Framework** under `evaluation/` (see [evaluation/README.md](evaluation/README.md)) and unit tests under `tests/`.
+
+### Run the Full 50-Scenario Evaluation
+```bash
+python -m evaluation.run_evaluation
+```
+On Windows with the project virtual environment:
+```powershell
+.venv\Scripts\python.exe -m evaluation.run_evaluation
+```
+To also run a read-only probe against the real MCP servers (`tavily`, `aviationstack`, `weather`):
+```bash
+python -m evaluation.run_evaluation --live-probe
+```
+
+### Run Unit Tests
+```bash
+python -m unittest discover -s tests -v
+```
+
+### Latest Measured Results (Controlled `simulated` Suite)
+
+> Runs WanderGraph's actual `backend.py` LangGraph workflow with `MemorySaver` and controlled mock LLM/MCP responses for deterministic offline repeatability. Live MCP availability is probed separately with `--live-probe`.
+
+| Metric | Result |
+| --- | --- |
+| **Scenarios Passed** | `45/50` (`90.0%`) |
+| **A. Agent Routing Accuracy** | `90.0%` (Guardrail: `100.0%`, Micro P/R/F1: `0.9938 / 0.9639 / 0.9786`) |
+| **B. Constraint Extraction Accuracy** | `100.0%` (`242/242`, including `travel_dates` `5/5` and `travelers` `7/7`) |
+| **C. Tool Execution Success Rate (Simulated)** | `96.62%` overall (`100.0%` healthy, `44.44%` fault-injected) |
+| **D. Itinerary Completeness** | `100.0%` |
+| **E. Revision Success Rate** | `100.0%` (`8/8`) |
+| **F. Unnecessary Agent Invocation Rate** | `0.54%` |
+| **Revision Efficiency (Dependency DAG)** | `37.5%` agent calls saved (`40 → 25` calls) |
+
+Generated reports are saved in `evaluation/results/` (`evaluation_report.md`, `metrics_summary.json`, `scenario_results.json`, and `scenario_results.csv`).
 
 ---
 

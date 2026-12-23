@@ -1,0 +1,487 @@
+{
+  "execution_mode": "simulated",
+  "scenarios_summary": {
+    "total": 50,
+    "passed": 45,
+    "failed": 5,
+    "pass_rate_pct": 90.0,
+    "by_category": {
+      "simple_single_domain": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0
+      },
+      "complex_multi_agent": {
+        "total": 12,
+        "passed": 11,
+        "failed": 1
+      },
+      "missing_information": {
+        "total": 7,
+        "passed": 7,
+        "failed": 0
+      },
+      "budget_constrained": {
+        "total": 7,
+        "passed": 3,
+        "failed": 4
+      },
+      "itinerary_revision": {
+        "total": 8,
+        "passed": 8,
+        "failed": 0
+      },
+      "invalid_or_unsafe": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0
+      },
+      "mcp_tool_failure": {
+        "total": 4,
+        "passed": 4,
+        "failed": 0
+      }
+    }
+  },
+  "A_agent_routing": {
+    "routing_accuracy_pct": 90.0,
+    "exact_matches": 45,
+    "guardrail_accuracy_pct": 100.0,
+    "micro_precision": 0.9938,
+    "micro_recall": 0.9639,
+    "micro_f1": 0.9786,
+    "macro_precision": 0.995,
+    "macro_recall": 0.97
+  },
+  "B_constraint_extraction": {
+    "overall_accuracy_pct": 100.0,
+    "matched_fields": 242,
+    "total_expected_fields": 242,
+    "per_field": {
+      "budget": {
+        "accuracy_pct": 100.0,
+        "matched": 29,
+        "total": 29,
+        "schema_missing_count": 0
+      },
+      "currency": {
+        "accuracy_pct": 100.0,
+        "matched": 46,
+        "total": 46,
+        "schema_missing_count": 0
+      },
+      "destination": {
+        "accuracy_pct": 100.0,
+        "matched": 43,
+        "total": 43,
+        "schema_missing_count": 0
+      },
+      "duration": {
+        "accuracy_pct": 100.0,
+        "matched": 35,
+        "total": 35,
+        "schema_missing_count": 0
+      },
+      "origin": {
+        "accuracy_pct": 100.0,
+        "matched": 46,
+        "total": 46,
+        "schema_missing_count": 0
+      },
+      "special_preferences": {
+        "accuracy_pct": 100.0,
+        "matched": 17,
+        "total": 17,
+        "schema_missing_count": 0
+      },
+      "travel_dates": {
+        "accuracy_pct": 100.0,
+        "matched": 5,
+        "total": 5,
+        "schema_missing_count": 0
+      },
+      "travel_style": {
+        "accuracy_pct": 100.0,
+        "matched": 14,
+        "total": 14,
+        "schema_missing_count": 0
+      },
+      "travelers": {
+        "accuracy_pct": 100.0,
+        "matched": 7,
+        "total": 7,
+        "schema_missing_count": 0
+      }
+    }
+  },
+  "C_tool_execution": {
+    "execution_mode": "simulated",
+    "overall": {
+      "total_calls": 148,
+      "successful_calls": 143,
+      "failed_calls": 5,
+      "success_rate_pct": 96.62,
+      "avg_latency_ms": 0.01
+    },
+    "healthy_scenarios": {
+      "total_calls": 139,
+      "successful_calls": 139,
+      "failed_calls": 0,
+      "success_rate_pct": 100.0,
+      "avg_latency_ms": 0.01
+    },
+    "fault_injection_scenarios": {
+      "total_calls": 9,
+      "successful_calls": 4,
+      "failed_calls": 5,
+      "success_rate_pct": 44.44,
+      "avg_latency_ms": 0.004
+    }
+  },
+  "D_itinerary_completeness": {
+    "average_completeness_pct": 100.0,
+    "scenarios_evaluated": 50
+  },
+  "E_revision_success": {
+    "revision_success_rate_pct": 100.0,
+    "successful_revisions": 8,
+    "total_revision_scenarios": 8
+  },
+  "F_unnecessary_agent_invocation": {
+    "unnecessary_invocation_rate_pct": 0.54,
+    "unnecessary_calls": 1,
+    "total_invoked_calls": 184
+  },
+  "revision_efficiency": {
+    "scenarios_compared": 8,
+    "baseline_total_agent_calls": 40,
+    "optimized_total_agent_calls": 25,
+    "total_calls_saved": 15,
+    "agent_calls_saved_pct": 37.5,
+    "correctness_preserved_all": true,
+    "per_scenario": [
+      {
+        "scenario_id": "REV-01",
+        "changed_fields": [
+          "budget"
+        ],
+        "initial_agents": [
+          "flight_agent",
+          "hotel_agent",
+          "weather_agent",
+          "itinerary_agent"
+        ],
+        "baseline_agents_rerun": [
+          "flight_agent",
+          "hotel_agent",
+          "weather_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "optimized_agents_rerun": [
+          "hotel_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "reused_agents": [
+          "flight_agent",
+          "weather_agent"
+        ],
+        "invalidated_state_keys": [
+          "hotel_results",
+          "budget_results",
+          "itinerary"
+        ],
+        "baseline_calls": 5,
+        "optimized_calls": 3,
+        "calls_saved": 2,
+        "calls_saved_pct": 40.0,
+        "correctness_verified": true,
+        "missing_required_agents": []
+      },
+      {
+        "scenario_id": "REV-02",
+        "changed_fields": [
+          "dates"
+        ],
+        "initial_agents": [
+          "flight_agent",
+          "hotel_agent",
+          "weather_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "baseline_agents_rerun": [
+          "flight_agent",
+          "hotel_agent",
+          "weather_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "optimized_agents_rerun": [
+          "flight_agent",
+          "hotel_agent",
+          "weather_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "reused_agents": [],
+        "invalidated_state_keys": [
+          "flight_results",
+          "hotel_results",
+          "weather_results",
+          "budget_results",
+          "itinerary"
+        ],
+        "baseline_calls": 5,
+        "optimized_calls": 5,
+        "calls_saved": 0,
+        "calls_saved_pct": 0.0,
+        "correctness_verified": true,
+        "missing_required_agents": []
+      },
+      {
+        "scenario_id": "REV-03",
+        "changed_fields": [
+          "destination"
+        ],
+        "initial_agents": [
+          "flight_agent",
+          "hotel_agent",
+          "weather_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "baseline_agents_rerun": [
+          "flight_agent",
+          "hotel_agent",
+          "weather_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "optimized_agents_rerun": [
+          "flight_agent",
+          "hotel_agent",
+          "weather_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "reused_agents": [],
+        "invalidated_state_keys": [
+          "flight_results",
+          "hotel_results",
+          "weather_results",
+          "budget_results",
+          "itinerary"
+        ],
+        "baseline_calls": 5,
+        "optimized_calls": 5,
+        "calls_saved": 0,
+        "calls_saved_pct": 0.0,
+        "correctness_verified": true,
+        "missing_required_agents": []
+      },
+      {
+        "scenario_id": "REV-04",
+        "changed_fields": [
+          "origin"
+        ],
+        "initial_agents": [
+          "flight_agent",
+          "hotel_agent",
+          "weather_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "baseline_agents_rerun": [
+          "flight_agent",
+          "hotel_agent",
+          "weather_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "optimized_agents_rerun": [
+          "flight_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "reused_agents": [
+          "hotel_agent",
+          "weather_agent"
+        ],
+        "invalidated_state_keys": [
+          "flight_results",
+          "budget_results",
+          "itinerary"
+        ],
+        "baseline_calls": 5,
+        "optimized_calls": 3,
+        "calls_saved": 2,
+        "calls_saved_pct": 40.0,
+        "correctness_verified": true,
+        "missing_required_agents": []
+      },
+      {
+        "scenario_id": "REV-05",
+        "changed_fields": [
+          "travel_style",
+          "special_preferences"
+        ],
+        "initial_agents": [
+          "flight_agent",
+          "hotel_agent",
+          "weather_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "baseline_agents_rerun": [
+          "flight_agent",
+          "hotel_agent",
+          "weather_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "optimized_agents_rerun": [
+          "hotel_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "reused_agents": [
+          "flight_agent",
+          "weather_agent"
+        ],
+        "invalidated_state_keys": [
+          "hotel_results",
+          "budget_results",
+          "itinerary"
+        ],
+        "baseline_calls": 5,
+        "optimized_calls": 3,
+        "calls_saved": 2,
+        "calls_saved_pct": 40.0,
+        "correctness_verified": true,
+        "missing_required_agents": []
+      },
+      {
+        "scenario_id": "REV-06",
+        "changed_fields": [
+          "activities"
+        ],
+        "initial_agents": [
+          "flight_agent",
+          "hotel_agent",
+          "weather_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "baseline_agents_rerun": [
+          "flight_agent",
+          "hotel_agent",
+          "weather_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "optimized_agents_rerun": [
+          "itinerary_agent"
+        ],
+        "reused_agents": [
+          "flight_agent",
+          "hotel_agent",
+          "weather_agent",
+          "budget_agent"
+        ],
+        "invalidated_state_keys": [
+          "itinerary"
+        ],
+        "baseline_calls": 5,
+        "optimized_calls": 1,
+        "calls_saved": 4,
+        "calls_saved_pct": 80.0,
+        "correctness_verified": true,
+        "missing_required_agents": []
+      },
+      {
+        "scenario_id": "REV-07",
+        "changed_fields": [
+          "weather_request"
+        ],
+        "initial_agents": [
+          "flight_agent",
+          "hotel_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "baseline_agents_rerun": [
+          "flight_agent",
+          "hotel_agent",
+          "weather_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "optimized_agents_rerun": [
+          "weather_agent",
+          "itinerary_agent"
+        ],
+        "reused_agents": [
+          "flight_agent",
+          "hotel_agent",
+          "budget_agent"
+        ],
+        "invalidated_state_keys": [
+          "weather_results",
+          "itinerary"
+        ],
+        "baseline_calls": 5,
+        "optimized_calls": 2,
+        "calls_saved": 3,
+        "calls_saved_pct": 60.0,
+        "correctness_verified": true,
+        "missing_required_agents": []
+      },
+      {
+        "scenario_id": "REV-08",
+        "changed_fields": [
+          "budget",
+          "activities"
+        ],
+        "initial_agents": [
+          "flight_agent",
+          "hotel_agent",
+          "weather_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "baseline_agents_rerun": [
+          "flight_agent",
+          "hotel_agent",
+          "weather_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "optimized_agents_rerun": [
+          "hotel_agent",
+          "budget_agent",
+          "itinerary_agent"
+        ],
+        "reused_agents": [
+          "flight_agent",
+          "weather_agent"
+        ],
+        "invalidated_state_keys": [
+          "hotel_results",
+          "budget_results",
+          "itinerary"
+        ],
+        "baseline_calls": 5,
+        "optimized_calls": 3,
+        "calls_saved": 2,
+        "calls_saved_pct": 40.0,
+        "correctness_verified": true,
+        "missing_required_agents": []
+      }
+    ]
+  },
+  "performance": {
+    "avg_execution_time_ms": 18.747
+  }
+}
